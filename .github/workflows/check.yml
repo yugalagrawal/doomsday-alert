@@ -1,0 +1,31 @@
+name: doomsday-check
+on:
+  schedule:
+    - cron: "*/20 * * * *"   # silent check, emails only when live
+    - cron: "30 15 * * *"    # 21:00 IST daily status email
+  workflow_dispatch:
+    inputs:
+      mode: { description: "check | daily | test", default: "test" }
+permissions:
+  actions: write
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - id: chk
+        run: node check.mjs
+        env:
+          MODE: ${{ github.event.inputs.mode || (github.event.schedule == '30 15 * * *' && 'daily' || 'check') }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      - name: Stop watching once live
+        if: steps.chk.outputs.found == 'true'
+        run: gh workflow disable doomsday-check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
