@@ -30,7 +30,7 @@ const link = `\nBook: ${URL_}\n(also check BookMyShow / pvrcinemas.com)`;
 let r;
 try { r = await lookup(); } catch (e) {
   console.error(e.message);
-  if (MODE === "daily") await mail("Doomsday alert: check failed today", `Could not read District today: ${e.message}`);
+  if (MODE === "daily" || MODE === "test") await mail("Doomsday alert: check failed (District blocked)", `Could not read District today: ${e.message}`);
   process.exit(0); // transient block: just try again next run
 }
 console.log(r);
