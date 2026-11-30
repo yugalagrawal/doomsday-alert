@@ -6,7 +6,12 @@ const MODE = process.env.MODE || "check"; // check | daily | test
 const TO = process.env.ALERT_TO || process.env.SMTP_USER;
 
 async function lookup() {
-  const res = await fetch(URL_, { headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/124 Safari/537.36" } });
+  let res;
+  for (let i = 0; i < 4; i++) {
+    res = await fetch(URL_, { headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/124 Safari/537.36" } });
+    if (res.ok) break;
+    await new Promise(r => setTimeout(r, 15000));
+  }
   if (!res.ok) throw new Error(`District returned HTTP ${res.status}`);
   const html = await res.text();
   const venueFound = VENUE.test(html);
@@ -26,7 +31,7 @@ let r;
 try { r = await lookup(); } catch (e) {
   console.error(e.message);
   if (MODE === "daily") await mail("Doomsday alert: check failed today", `Could not read District today: ${e.message}`);
-  process.exit(MODE === "daily" ? 0 : 1);
+  process.exit(0); // transient block: just try again next run
 }
 console.log(r);
 
