@@ -18,7 +18,7 @@ jobs:
         with: { node-version: 20 }
       - run: npm install --no-audit --no-fund
       - id: chk
-        run: node check.mjs
+        run: node ${{ github.event.inputs.mode == 'probe' && 'probe.mjs' || 'check.mjs' }}
         env:
           MODE: ${{ github.event.inputs.mode || (github.event.schedule == '30 15 * * *' && 'daily' || 'check') }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
